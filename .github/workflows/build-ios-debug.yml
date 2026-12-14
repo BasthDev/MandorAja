@@ -11,7 +11,7 @@ on:
 jobs:
   build-ios-debug:
     name: Build Unsigned Debug IPA
-    runs-on: macos-14
+    runs-on: macos-15
 
     steps:
       - name: Checkout repository
