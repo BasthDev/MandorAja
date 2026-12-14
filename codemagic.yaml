@@ -1,7 +1,7 @@
 workflows:
   flutter-ios-debug-unsigned:
     name: Build Unsigned Debug iOS IPA
-    instance_type: mac_mini_m2
+    instance_type: mac_mini_m1
     max_build_duration: 60
     environment:
       flutter: stable
