@@ -15,8 +15,14 @@ final supabaseServiceProvider = Provider<SupabaseService>((ref) {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://your-project.supabase.co');
-  const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: 'your-anon-key');
+  const supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://ndjziuriqmcbbutpcvch.supabase.co',
+  );
+  const supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+    defaultValue: 'sb_publishable_jmRJy8VNlOpupQM7VcT1wQ_yt_-ZV6N',
+  );
 
   await Supabase.initialize(
     url: supabaseUrl,

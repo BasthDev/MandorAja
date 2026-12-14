@@ -32,5 +32,8 @@ flutter:
 flutter_native_splash:
   color: "#FFFFFF"
   image: assets/splash.jpg
+  fullscreen: true
+  android_gravity: fill
+  ios_content_mode: scaleAspectFill
   ios: true
   android: true

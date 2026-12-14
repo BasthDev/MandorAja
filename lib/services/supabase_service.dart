@@ -35,28 +35,39 @@ class SupabaseService {
     }
   }
 
-  Future<ServiceResult<void>> signInWithPhoneOtp(String normalizedPhone) async {
-    try {
-      await _client.auth.signInWithOtp(phone: '+$normalizedPhone');
-      return const ServiceOk(null);
-    } catch (e) {
-      return ServiceErr('Gagal mengirim OTP: $e');
-    }
-  }
-
-  Future<ServiceResult<void>> verifyPhoneOtp({
-    required String normalizedPhone,
-    required String token,
+  Future<ServiceResult<void>> signInWithEmail({
+    required String email,
+    required String password,
   }) async {
     try {
-      await _client.auth.verifyOTP(
-        phone: '+$normalizedPhone',
-        token: token,
-        type: OtpType.sms,
+      await _client.auth.signInWithPassword(
+        email: email.trim(),
+        password: password,
       );
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr('Verifikasi OTP gagal: $e');
+      return ServiceErr('Login gagal: $e');
+    }
+  }
+
+  Future<ServiceResult<void>> signUpWithEmail({
+    required String email,
+    required String password,
+    required String fullName,
+    required String normalizedPhone,
+  }) async {
+    try {
+      await _client.auth.signUp(
+        email: email.trim(),
+        password: password,
+        data: {
+          'full_name': fullName.trim(),
+          'phone': normalizedPhone,
+        },
+      );
+      return const ServiceOk(null);
+    } catch (e) {
+      return ServiceErr('Pendaftaran gagal: $e');
     }
   }
 
