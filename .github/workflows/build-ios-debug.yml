@@ -1,0 +1,74 @@
+name: Build Unsigned Debug iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      flutter_channel:
+        description: 'Flutter SDK channel'
+        required: false
+        default: 'stable'
+
+jobs:
+  build-ios-debug:
+    name: Build Unsigned Debug IPA
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ github.event.inputs.flutter_channel || 'stable' }}
+          cache: true
+
+      - name: Verify Flutter environment
+        run: flutter doctor -v
+
+      - name: Ensure iOS platform files exist
+        run: |
+          if [ ! -d "ios/Runner.xcodeproj" ]; then
+            flutter create --platforms=ios --project-name mandoraja --org id.mandoraja .
+          fi
+
+      - name: Install Dart/Flutter dependencies
+        run: flutter pub get
+
+      - name: Generate native splash screen
+        run: dart run flutter_native_splash:create
+
+      - name: Configure iOS Local Network & Bonjour for flutter attach
+        run: |
+          PLIST="ios/Runner/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'Allow Flutter debug tools to connect to this app over your local network for Hot Reload.'" "$PLIST" || \
+          /usr/libexec/PlistBuddy -c "Set :NSLocalNetworkUsageDescription 'Allow Flutter debug tools to connect to this app over your local network for Hot Reload.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSBonjourServices array" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:0 string '_dartobservatory._tcp'" "$PLIST" || true
+
+      - name: Install CocoaPods dependencies
+        run: |
+          cd ios
+          pod install --repo-update
+
+      - name: Build unsigned Debug iOS binary
+        run: flutter build ios --debug --no-codesign
+
+      - name: Package Runner.app into Runner.ipa
+        run: |
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -r -y Runner.ipa Payload
+
+      - name: Verify IPA structure
+        run: |
+          test -f build/ios/ipa/Runner.ipa
+          unzip -l build/ios/ipa/Runner.ipa | head -n 20
+
+      - name: Upload Runner.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-ios-debug-ipa
+          path: build/ios/ipa/Runner.ipa
+          retention-days: 7
