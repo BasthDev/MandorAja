@@ -1,0 +1,26 @@
+workflows:
+  flutter-ios-debug-unsigned:
+    name: Build Unsigned Debug iOS IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Install CocoaPods dependencies
+        script: |
+          cd ios
+          pod install
+      - name: Build unsigned Debug iOS binary
+        script: flutter build ios --debug --no-codesign
+      - name: Package Runner.app into Runner.ipa
+        script: |
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -r -y Runner.ipa Payload
+    artifacts:
+      - build/ios/ipa/Runner.ipa
