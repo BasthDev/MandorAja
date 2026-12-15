@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_constants.dart';
 import '../core/types/service_result.dart';
+import '../core/utils/error_mapper.dart';
 import '../models/project_model.dart';
 
 class SupabaseService {
@@ -31,7 +32,7 @@ class SupabaseService {
         _ => const ServiceOk(null),
       };
     } catch (e) {
-      return ServiceErr('Gagal memuat peran pengguna: $e');
+      return ServiceErr(mapFriendlyError(e, fallback: 'Gagal memuat peran pengguna.'));
     }
   }
 
@@ -46,7 +47,7 @@ class SupabaseService {
       );
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr('Login gagal: $e');
+      return ServiceErr(mapFriendlyError(e, fallback: 'Login gagal. Silakan coba lagi.'));
     }
   }
 
@@ -67,7 +68,35 @@ class SupabaseService {
       );
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr('Pendaftaran gagal: $e');
+      return ServiceErr(mapFriendlyError(e, fallback: 'Pendaftaran gagal. Silakan coba lagi.'));
+    }
+  }
+
+  Future<ServiceResult<void>> verifyEmailOtp({
+    required String email,
+    required String token,
+  }) async {
+    try {
+      await _client.auth.verifyOTP(
+        email: email.trim(),
+        token: token.trim(),
+        type: OtpType.signup,
+      );
+      return const ServiceOk(null);
+    } catch (e) {
+      return ServiceErr(mapFriendlyError(e, fallback: 'Kode OTP salah atau sudah kedaluwarsa.'));
+    }
+  }
+
+  Future<ServiceResult<void>> resendEmailOtp(String email) async {
+    try {
+      await _client.auth.resend(
+        type: OtpType.signup,
+        email: email.trim(),
+      );
+      return const ServiceOk(null);
+    } catch (e) {
+      return ServiceErr(mapFriendlyError(e, fallback: 'Gagal mengirim ulang kode OTP.'));
     }
   }
 
@@ -85,7 +114,7 @@ class SupabaseService {
           .toList();
       return ServiceOk(list);
     } catch (e) {
-      return ServiceErr('Gagal memuat daftar proyek: $e');
+      return ServiceErr(mapFriendlyError(e, fallback: 'Gagal memuat daftar proyek.'));
     }
   }
 
@@ -117,7 +146,7 @@ class SupabaseService {
 
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr('Gagal membuat permintaan survei: $e');
+      return ServiceErr(mapFriendlyError(e, fallback: 'Gagal membuat permintaan survei.'));
     }
   }
 
@@ -128,7 +157,7 @@ class SupabaseService {
       });
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr('Gagal menyetujui RAB: $e');
+      return ServiceErr(mapFriendlyError(e, fallback: 'Gagal menyetujui RAB.'));
     }
   }
 
@@ -143,7 +172,7 @@ class SupabaseService {
       });
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr('Gagal meminta revisi RAB: $e');
+      return ServiceErr(mapFriendlyError(e, fallback: 'Gagal meminta revisi RAB.'));
     }
   }
 }

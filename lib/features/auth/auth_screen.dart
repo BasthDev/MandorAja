@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/phone_formatter.dart';
@@ -17,16 +19,41 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _otpController = TextEditingController();
+
   bool _isRegister = false;
+  bool _isVerifyingOtp = false;
   bool _isLoading = false;
+  String? _pendingEmail;
+  int _resendCooldown = 0;
+  Timer? _cooldownTimer;
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _emailController.dispose();
     _passwordController.dispose();
     _nameController.dispose();
     _phoneController.dispose();
+    _otpController.dispose();
     super.dispose();
+  }
+
+  void _startCooldown([int seconds = 60]) {
+    _cooldownTimer?.cancel();
+    setState(() => _resendCooldown = seconds);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendCooldown <= 1) {
+        timer.cancel();
+        setState(() => _resendCooldown = 0);
+      } else {
+        setState(() => _resendCooldown--);
+      }
+    });
   }
 
   Future<void> _submit() async {
@@ -68,8 +95,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (res.isErr) {
         _showError(res.errorOrNull ?? 'Pendaftaran gagal');
       } else {
+        _nameController.clear();
+        _phoneController.clear();
+        _passwordController.clear();
+        _otpController.clear();
+        setState(() {
+          _pendingEmail = email;
+          _isVerifyingOtp = true;
+          _isRegister = false;
+        });
+        _startCooldown(60);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Pendaftaran berhasil! Silakan cek email jika perlu konfirmasi.')),
+          SnackBar(
+            content: Text('Kode OTP 6 digit telah dikirim ke $email.'),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 4),
+          ),
         );
       }
     } else {
@@ -87,8 +128,56 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  Future<void> _verifyOtp() async {
+    if (_isLoading || _pendingEmail == null) return;
+    final token = _otpController.text.trim();
+    if (token.length != 6) {
+      _showError('Masukkan 6 digit kode OTP dari email Anda.');
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    final res = await ref.read(supabaseServiceProvider).verifyEmailOtp(
+          email: _pendingEmail!,
+          token: token,
+        );
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (res.isErr) {
+      _showError(res.errorOrNull ?? 'Kode OTP salah atau kedaluwarsa.');
+    }
+  }
+
+  Future<void> _resendOtp() async {
+    if (_isLoading || _resendCooldown > 0 || _pendingEmail == null) return;
+    setState(() => _isLoading = true);
+    final res = await ref.read(supabaseServiceProvider).resendEmailOtp(_pendingEmail!);
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (res.isErr) {
+      _showError(res.errorOrNull ?? 'Gagal mengirim ulang kode OTP.');
+      _startCooldown(60);
+    } else {
+      _startCooldown(60);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Kode OTP baru telah dikirim ke email Anda.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppTheme.primaryRed,
+      ),
+    );
   }
 
   @override
@@ -110,7 +199,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       Image.asset('assets/splash.jpg', height: 120),
                       const SizedBox(height: 20),
                       Text(
-                        _isRegister ? 'Daftar Akun MandorAja' : 'Masuk ke MandorAja',
+                        _isVerifyingOtp
+                            ? 'Verifikasi Email'
+                            : (_isRegister ? 'Daftar Akun MandorAja' : 'Masuk ke MandorAja'),
                         style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: AppTheme.darkNavy,
@@ -121,66 +212,120 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                if (_isRegister) ...[
+                if (_isVerifyingOtp) ...[
+                  Text(
+                    'Masukkan 6 digit kode OTP yang dikirim ke $_pendingEmail',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.black54),
+                  ),
+                  const SizedBox(height: 16),
                   TextField(
-                    controller: _nameController,
-                    textCapitalization: TextCapitalization.words,
+                    controller: _otpController,
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    textAlign: TextAlign.center,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 8,
+                    ),
                     decoration: const InputDecoration(
-                      labelText: 'Nama Lengkap',
-                      prefixIcon: Icon(Icons.person_outline),
+                      labelText: 'Kode OTP (6 Digit)',
+                      counterText: '',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _isLoading ? null : _verifyOtp,
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Text('Verifikasi'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: (_isLoading || _resendCooldown > 0) ? null : _resendOtp,
+                    child: Text(
+                      _resendCooldown > 0
+                          ? 'Kirim ulang kode dalam ${_resendCooldown}s'
+                          : 'Kirim Ulang Kode OTP',
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _isLoading
+                        ? null
+                        : () => setState(() {
+                              _isVerifyingOtp = false;
+                              _otpController.clear();
+                            }),
+                    child: const Text('Kembali ke Halaman Masuk'),
+                  ),
+                ] else ...[
+                  if (_isRegister) ...[
+                    TextField(
+                      controller: _nameController,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Nama Lengkap',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Nomor WhatsApp / HP',
+                        hintText: '0812xxxxxxxx',
+                        prefixIcon: Icon(Icons.phone_android),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextField(
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Email',
+                      prefixIcon: Icon(Icons.email_outlined),
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
+                    controller: _passwordController,
+                    obscureText: true,
                     decoration: const InputDecoration(
-                      labelText: 'Nomor WhatsApp / HP',
-                      hintText: '0812xxxxxxxx',
-                      prefixIcon: Icon(Icons.phone_android),
+                      labelText: 'Password',
+                      prefixIcon: Icon(Icons.lock_outline),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: _isLoading ? null : _submit,
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : Text(_isRegister ? 'Daftar' : 'Masuk'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _isLoading
+                        ? null
+                        : () => setState(() => _isRegister = !_isRegister),
+                    child: Text(
+                      _isRegister
+                          ? 'Sudah punya akun? Masuk'
+                          : 'Belum punya akun? Daftar sekarang',
+                    ),
+                  ),
                 ],
-                TextField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email_outlined),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Password',
-                    prefixIcon: Icon(Icons.lock_outline),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: _isLoading ? null : _submit,
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                        )
-                      : Text(_isRegister ? 'Daftar' : 'Masuk'),
-                ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: _isLoading
-                      ? null
-                      : () => setState(() => _isRegister = !_isRegister),
-                  child: Text(
-                    _isRegister
-                        ? 'Sudah punya akun? Masuk'
-                        : 'Belum punya akun? Daftar sekarang',
-                  ),
-                ),
               ],
             ),
           ),
