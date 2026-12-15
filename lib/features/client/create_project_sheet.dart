@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
-import '../../core/constants/app_constants.dart';
+import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/animated_press_button.dart';
+import '../../core/widgets/map_location_picker.dart';
 import '../../main.dart';
 
 class CreateProjectSheet extends ConsumerStatefulWidget {
@@ -22,8 +22,7 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
   String _category = 'Renovasi';
   double _latitude = -6.2088; // Default Jakarta
   double _longitude = 106.8456;
-  bool _hasGps = false;
-  bool _isLocating = false;
+  bool _hasPickedLocation = false;
   bool _isSubmitting = false;
 
   static const _categories = [
@@ -42,36 +41,21 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
     super.dispose();
   }
 
-  Future<void> _getCurrentLocation() async {
-    if (_isLocating) return;
-    setState(() => _isLocating = true);
-    try {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        if (!mounted) return;
-        _showSnack('Izin lokasi ditolak. Menggunakan koordinat default.');
-        return;
-      }
-      final pos = await Geolocator.getCurrentPosition();
-      if (!AppConstants.isWithinIndonesiaBounds(pos.latitude, pos.longitude)) {
-        if (!mounted) return;
-        _showSnack('Lokasi terdeteksi di luar wilayah Indonesia.');
-        return;
-      }
-      if (!mounted) return;
+  Future<void> _openMapPicker() async {
+    final picked = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute(
+        builder: (_) => MapLocationPicker(
+          initialLatitude: _latitude,
+          initialLongitude: _longitude,
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
       setState(() {
-        _latitude = pos.latitude;
-        _longitude = pos.longitude;
-        _hasGps = true;
+        _latitude = picked.latitude;
+        _longitude = picked.longitude;
+        _hasPickedLocation = true;
       });
-    } catch (_) {
-      if (mounted) _showSnack('Gagal mengambil GPS. Lanjutkan dengan alamat manual.');
-    } finally {
-      if (mounted) setState(() => _isLocating = false);
     }
   }
 
@@ -117,7 +101,10 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
 
   void _showSnack(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(msg),
+        behavior: SnackBarBehavior.fixed,
+      ),
     );
   }
 
@@ -126,7 +113,7 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
-        20,
+        4,
         20,
         MediaQuery.viewInsetsOf(context).bottom + 20,
       ),
@@ -138,10 +125,15 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
             const Text(
               'Ajukan Survei Baru',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.darkNavy,
               ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Lengkapi detail pekerjaan dan tentukan titik lokasi proyek Anda di peta.',
+              style: TextStyle(fontSize: 13, color: Colors.black54),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -173,18 +165,12 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              onPressed: _isLocating ? null : _getCurrentLocation,
-              icon: _isLocating
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Icon(_hasGps ? Icons.check_circle : Icons.my_location),
+              onPressed: _openMapPicker,
+              icon: Icon(_hasPickedLocation ? Icons.check_circle : Icons.map_outlined),
               label: Text(
-                _hasGps
-                    ? 'GPS Terkunci (${_latitude.toStringAsFixed(4)}, ${_longitude.toStringAsFixed(4)})'
-                    : 'Ambil Titik GPS Lokasi',
+                _hasPickedLocation
+                    ? 'Lokasi Dipilih (${_latitude.toStringAsFixed(4)}, ${_longitude.toStringAsFixed(4)})'
+                    : 'Pilih Lokasi di Peta',
               ),
             ),
             const SizedBox(height: 16),

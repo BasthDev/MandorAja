@@ -19,11 +19,20 @@ class ClientHomeScreen extends ConsumerStatefulWidget {
 
 class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
   late Future<List<ProjectModel>> _projectsFuture;
+  String _userName = 'Pengguna MandorAja';
 
   @override
   void initState() {
     super.initState();
     _projectsFuture = _loadProjects();
+    _loadUserName();
+  }
+
+  Future<void> _loadUserName() async {
+    final name = await ref.read(supabaseServiceProvider).getCurrentUserName();
+    if (mounted && name != null && name.isNotEmpty) {
+      setState(() => _userName = name);
+    }
   }
 
   Future<List<ProjectModel>> _loadProjects() async {
@@ -35,6 +44,7 @@ class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -57,8 +67,9 @@ class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
       body: Column(
         children: [
           GradientHeader(
-            title: 'Proyek Saya',
+            title: _userName,
             subtitle: 'Pantau progres & penawaran RAB Anda',
+            avatarText: _userName.isNotEmpty ? _userName[0].toUpperCase() : 'M',
             trailing: IconButton(
               icon: const Icon(Icons.logout, color: Colors.white),
               tooltip: 'Keluar',

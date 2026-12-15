@@ -32,8 +32,10 @@ jobs:
             flutter create --platforms=ios --project-name mandoraja --org id.mandoraja .
           fi
 
-      - name: Generate native splash screen
-        run: dart run flutter_native_splash:create
+      - name: Generate native splash screen & app icons
+        run: |
+          dart run flutter_native_splash:create
+          dart run flutter_launcher_icons
 
       - name: Configure iOS Local Network & Bonjour for flutter attach
         run: |

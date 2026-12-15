@@ -18,6 +18,18 @@ class AppTheme {
         surface: surfaceWhite,
       ),
       scaffoldBackgroundColor: backgroundLight,
+      dialogTheme: const DialogThemeData(
+        backgroundColor: surfaceWhite,
+        surfaceTintColor: Colors.transparent,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: surfaceWhite,
+        surfaceTintColor: Colors.transparent,
+      ),
+      cardTheme: const CardThemeData(
+        color: surfaceWhite,
+        surfaceTintColor: Colors.transparent,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: surfaceWhite,
         foregroundColor: darkNavy,

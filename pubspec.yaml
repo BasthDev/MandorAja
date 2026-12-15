@@ -16,6 +16,8 @@ dependencies:
   intl: ^0.19.0
   image_picker: ^1.1.2
   geolocator: ^13.0.1
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
   uuid: ^4.5.1
 
 dev_dependencies:
@@ -23,6 +25,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^4.0.0
   flutter_native_splash: ^2.4.1
+  flutter_launcher_icons: ^0.14.3
 
 flutter:
   uses-material-design: true
@@ -38,3 +41,11 @@ flutter_native_splash:
   ios_content_mode: scaleAspectFill
   ios: true
   android: true
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/logo.jpg"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/logo.jpg"
+  remove_alpha_ios: true

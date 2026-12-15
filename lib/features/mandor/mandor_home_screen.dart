@@ -17,11 +17,20 @@ class MandorHomeScreen extends ConsumerStatefulWidget {
 
 class _MandorHomeScreenState extends ConsumerState<MandorHomeScreen> {
   late Future<List<ProjectModel>> _projectsFuture;
+  String _userName = 'Mandor Lapangan';
 
   @override
   void initState() {
     super.initState();
     _projectsFuture = _loadProjects();
+    _loadUserName();
+  }
+
+  Future<void> _loadUserName() async {
+    final name = await ref.read(supabaseServiceProvider).getCurrentUserName();
+    if (mounted && name != null && name.isNotEmpty) {
+      setState(() => _userName = name);
+    }
   }
 
   Future<List<ProjectModel>> _loadProjects() async {
@@ -35,8 +44,9 @@ class _MandorHomeScreenState extends ConsumerState<MandorHomeScreen> {
       body: Column(
         children: [
           GradientHeader(
-            title: 'Tugas Lapangan',
+            title: _userName,
             subtitle: 'Daftar survei & proyek berjalan (Mandor)',
+            avatarText: _userName.isNotEmpty ? _userName[0].toUpperCase() : 'M',
             trailing: IconButton(
               icon: const Icon(Icons.logout, color: Colors.white),
               tooltip: 'Keluar',

@@ -37,6 +37,21 @@ class SupabaseService {
     }
   }
 
+  Future<String?> getCurrentUserName() async {
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) return null;
+      final data = await _client
+          .from('profiles')
+          .select('full_name')
+          .eq('id', user.id)
+          .maybeSingle();
+      return data?['full_name'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<ServiceResult<void>> signInWithEmail({
     required String email,
     required String password,
