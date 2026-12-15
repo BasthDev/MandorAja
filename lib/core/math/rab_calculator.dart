@@ -24,11 +24,21 @@ class RabItemInput {
 class RabCalculator {
   RabCalculator._();
 
+  static final _halfBig = BigInt.from(500);
+  static final _thousandBig = BigInt.from(1000);
+
   static int calculateItemSubtotalIdr(double qty, int unitPriceIdr) {
-    final qtyMilli = BigInt.from((qty * 1000).round());
-    final price = BigInt.from(unitPriceIdr);
-    final raw = qtyMilli * price;
-    final rounded = (raw + BigInt.from(500)) ~/ BigInt.from(1000);
+    final qtyMilli = (qty * 1000).round();
+    // Fast path: guaranteed no 64-bit int overflow when both factors <= 10^9
+    if (qtyMilli.abs() <= 1000000000 && unitPriceIdr.abs() <= 1000000000) {
+      final raw = qtyMilli * unitPriceIdr;
+      return raw.isNegative ? (raw - 500) ~/ 1000 : (raw + 500) ~/ 1000;
+    }
+    // Overflow-safe BigInt fallback for massive construction budgets (Rp 100M+)
+    final rawBig = BigInt.from(qtyMilli) * BigInt.from(unitPriceIdr);
+    final rounded = rawBig.isNegative
+        ? (rawBig - _halfBig) ~/ _thousandBig
+        : (rawBig + _halfBig) ~/ _thousandBig;
     return rounded.toInt();
   }
 

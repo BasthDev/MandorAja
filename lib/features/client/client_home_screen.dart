@@ -9,6 +9,7 @@ import '../../core/widgets/gradient_header.dart';
 import '../../main.dart';
 import '../../models/project_model.dart';
 import 'create_project_sheet.dart';
+import 'project_detail_screen.dart';
 
 class ClientHomeScreen extends ConsumerStatefulWidget {
   const ClientHomeScreen({super.key});
@@ -144,7 +145,17 @@ class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
                     padding: const EdgeInsets.all(16),
                     itemCount: projects.length,
                     itemBuilder: (context, index) {
-                      return AnimatedProjectCard(project: projects[index]);
+                      final project = projects[index];
+                      return AnimatedProjectCard(
+                        project: project,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ProjectDetailScreen(project: project),
+                            ),
+                          );
+                        },
+                      );
                     },
                   ),
                 );

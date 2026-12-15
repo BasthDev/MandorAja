@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/phone_formatter.dart';
-import '../../core/widgets/fade_slide_in.dart';
 import '../../core/widgets/otp_pin_input.dart';
 import '../../main.dart';
 

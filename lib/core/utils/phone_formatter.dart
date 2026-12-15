@@ -1,10 +1,18 @@
 /// Normalizes Indonesian phone numbers to E.164 without '+' (e.g. 62812xxxx)
 /// matching SQL constraint: phone ~ '^62[0-9]{8,13}$'
 String? normalizeIndonesianPhone(String raw) {
-  final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
-  if (digits.isEmpty) return null;
+  final codes = <int>[];
+  for (var i = 0; i < raw.length; i++) {
+    final code = raw.codeUnitAt(i);
+    if (code >= 48 && code <= 57) {
+      codes.add(code);
+    }
+  }
 
-  String normalized;
+  if (codes.isEmpty) return null;
+  final digits = String.fromCharCodes(codes);
+
+  final String normalized;
   if (digits.startsWith('0')) {
     normalized = '62${digits.substring(1)}';
   } else if (digits.startsWith('62')) {
@@ -15,6 +23,7 @@ String? normalizeIndonesianPhone(String raw) {
     return null;
   }
 
-  final regex = RegExp(r'^62[0-9]{8,13}$');
-  return regex.hasMatch(normalized) ? normalized : null;
+  // Must match ^62[0-9]{8,13}$ (total length 10..15)
+  if (normalized.length < 10 || normalized.length > 15) return null;
+  return normalized;
 }

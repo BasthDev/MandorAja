@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_constants.dart';
@@ -150,6 +151,20 @@ class SupabaseService {
     }
   }
 
+  Future<List<String>> getSignedPhotoUrls(List<String> paths) async {
+    if (paths.isEmpty) return [];
+    final urls = <String>[];
+    for (final path in paths) {
+      try {
+        final url = await _client.storage
+            .from(AppConstants.bucketProjectPhotos)
+            .createSignedUrl(path, 3600);
+        urls.add(url);
+      } catch (_) {}
+    }
+    return urls;
+  }
+
   Future<ServiceResult<void>> createProjectRequest({
     required String title,
     required String category,
@@ -186,22 +201,40 @@ class SupabaseService {
 
       if (photos.isNotEmpty) {
         final uploadedPaths = <String>[];
-        for (var i = 0; i < photos.length; i++) {
-          final file = File(photos[i].path);
-          final path =
-              '$projectId/${user.id}/${DateTime.now().millisecondsSinceEpoch}_$i.jpg';
-          await _client.storage
-              .from(AppConstants.bucketProjectPhotos)
-              .upload(path, file);
-          uploadedPaths.add(path);
+        try {
+          for (var i = 0; i < photos.length; i++) {
+            final file = File(photos[i].path);
+            final path =
+                '$projectId/${user.id}/${DateTime.now().millisecondsSinceEpoch}_$i.jpg';
+            await _client.storage
+                .from(AppConstants.bucketProjectPhotos)
+                .upload(
+                  path,
+                  file,
+                  fileOptions: const FileOptions(contentType: 'image/jpeg'),
+                );
+            uploadedPaths.add(path);
+          }
+          await _client
+              .from('projects')
+              .update({'photo_paths': uploadedPaths}).eq('id', projectId);
+        } catch (uploadErr) {
+          debugPrint('Photo upload failed, rolling back project: $uploadErr');
+          try {
+            await _client.from('projects').delete().eq('id', projectId);
+          } catch (_) {}
+          return ServiceErr(
+            mapFriendlyError(
+              uploadErr,
+              fallback: 'Gagal mengunggah foto. Pengajuan survei dibatalkan.',
+            ),
+          );
         }
-        await _client
-            .from('projects')
-            .update({'photo_paths': uploadedPaths}).eq('id', projectId);
       }
 
       return const ServiceOk(null);
     } catch (e) {
+      debugPrint('createProjectRequest error: $e');
       return ServiceErr(
           mapFriendlyError(e, fallback: 'Gagal membuat permintaan survei.'));
     }

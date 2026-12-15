@@ -21,11 +21,13 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
   final _addressController = TextEditingController();
+  final _scrollController = ScrollController();
   String _category = 'Renovasi';
   double _latitude = -6.2088; // Default Jakarta
   double _longitude = 106.8456;
   bool _hasPickedLocation = false;
   bool _isSubmitting = false;
+  String? _inlineError;
   final List<XFile> _selectedPhotos = [];
   final ImagePicker _picker = ImagePicker();
 
@@ -39,6 +41,7 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _titleController.dispose();
     _descController.dispose();
     _addressController.dispose();
@@ -115,19 +118,29 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
     if (res.isErr) {
       _showSnack(res.errorOrNull ?? 'Gagal mengajukan survei.');
     } else {
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
       widget.onCreated();
-      _showSnack('Permintaan survei berhasil dikirim!');
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Permintaan survei berhasil dikirim!'),
+          behavior: SnackBarBehavior.fixed,
+        ),
+      );
     }
   }
 
   void _showSnack(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        behavior: SnackBarBehavior.fixed,
-      ),
-    );
+    if (mounted) {
+      setState(() => _inlineError = msg);
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    }
   }
 
   @override
@@ -140,6 +153,7 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
         MediaQuery.viewInsetsOf(context).bottom + 20,
       ),
       child: SingleChildScrollView(
+        controller: _scrollController,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -157,6 +171,21 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
               'Lengkapi detail pekerjaan dan tentukan titik lokasi proyek Anda di peta.',
               style: TextStyle(fontSize: 13, color: Colors.black54),
             ),
+            if (_inlineError != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryRed.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppTheme.primaryRed.withValues(alpha: 0.4)),
+                ),
+                child: Text(
+                  _inlineError!,
+                  style: const TextStyle(color: AppTheme.primaryRed, fontSize: 13),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             TextField(
               controller: _titleController,
@@ -164,7 +193,7 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _category,
+              initialValue: _category,
               decoration: const InputDecoration(labelText: 'Kategori'),
               items: _categories
                   .map((c) => DropdownMenuItem(value: c, child: Text(c)))
