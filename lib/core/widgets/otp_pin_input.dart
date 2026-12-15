@@ -21,12 +21,15 @@ class OtpPinInput extends StatefulWidget {
 class _OtpPinInputState extends State<OtpPinInput> {
   late final List<TextEditingController> _controllers;
   late final List<FocusNode> _focusNodes;
+  late final List<FocusNode> _listenerFocusNodes;
 
   @override
   void initState() {
     super.initState();
     _controllers = List.generate(widget.length, (_) => TextEditingController());
     _focusNodes = List.generate(widget.length, (_) => FocusNode());
+    _listenerFocusNodes =
+        List.generate(widget.length, (_) => FocusNode(skipTraversal: true));
   }
 
   @override
@@ -35,6 +38,9 @@ class _OtpPinInputState extends State<OtpPinInput> {
       c.dispose();
     }
     for (final f in _focusNodes) {
+      f.dispose();
+    }
+    for (final f in _listenerFocusNodes) {
       f.dispose();
     }
     super.dispose();
@@ -51,19 +57,26 @@ class _OtpPinInputState extends State<OtpPinInput> {
   }
 
   void _handleChanged(int index, String value) {
-    // Handle paste of multiple digits
-    if (value.length > 1) {
-      final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
-      for (int i = 0; i < widget.length; i++) {
-        _controllers[i].text = i < digits.length ? digits[i] : '';
+    final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+
+    if (digits.isEmpty) {
+      _notify();
+      return;
+    }
+
+    if (digits.length > 1) {
+      // Paste / fast multi-digit input: distribute digits starting at this box
+      for (int i = 0; index + i < widget.length; i++) {
+        _controllers[index + i].text = i < digits.length ? digits[i] : '';
       }
-      final nextIndex = digits.length.clamp(0, widget.length - 1);
+      final nextIndex = (index + digits.length).clamp(0, widget.length - 1);
       _focusNodes[nextIndex].requestFocus();
       _notify();
       return;
     }
 
-    if (value.isNotEmpty && index < widget.length - 1) {
+    _controllers[index].text = digits;
+    if (index < widget.length - 1) {
       _focusNodes[index + 1].requestFocus();
     }
     _notify();
@@ -78,7 +91,7 @@ class _OtpPinInputState extends State<OtpPinInput> {
           width: 46,
           height: 56,
           child: KeyboardListener(
-            focusNode: FocusNode(skipTraversal: true),
+            focusNode: _listenerFocusNodes[index],
             onKeyEvent: (event) {
               if (event is KeyDownEvent &&
                   event.logicalKey == LogicalKeyboardKey.backspace &&
@@ -94,8 +107,17 @@ class _OtpPinInputState extends State<OtpPinInput> {
               focusNode: _focusNodes[index],
               keyboardType: TextInputType.number,
               textAlign: TextAlign.center,
-              maxLength: widget.length,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onTap: () {
+                // Select existing digit so typing replaces it instead of appending
+                final text = _controllers[index].text;
+                if (text.isNotEmpty) {
+                  _controllers[index].selection = TextSelection(
+                    baseOffset: 0,
+                    extentOffset: text.length,
+                  );
+                }
+              },
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -106,7 +128,8 @@ class _OtpPinInputState extends State<OtpPinInput> {
                 contentPadding: EdgeInsets.zero,
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppTheme.primaryRed, width: 2),
+                  borderSide:
+                      const BorderSide(color: AppTheme.primaryRed, width: 2),
                 ),
               ),
               onChanged: (val) => _handleChanged(index, val),

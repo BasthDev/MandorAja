@@ -32,7 +32,8 @@ class SupabaseService {
         _ => const ServiceOk(null),
       };
     } catch (e) {
-      return ServiceErr(mapFriendlyError(e, fallback: 'Gagal memuat peran pengguna.'));
+      return ServiceErr(
+          mapFriendlyError(e, fallback: 'Gagal memuat peran pengguna.'));
     }
   }
 
@@ -47,7 +48,8 @@ class SupabaseService {
       );
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr(mapFriendlyError(e, fallback: 'Login gagal. Silakan coba lagi.'));
+      return ServiceErr(
+          mapFriendlyError(e, fallback: 'Login gagal. Silakan coba lagi.'));
     }
   }
 
@@ -58,7 +60,7 @@ class SupabaseService {
     required String normalizedPhone,
   }) async {
     try {
-      await _client.auth.signUp(
+      final res = await _client.auth.signUp(
         email: email.trim(),
         password: password,
         data: {
@@ -66,9 +68,19 @@ class SupabaseService {
           'phone': normalizedPhone,
         },
       );
+
+      // Supabase returns a fake success for already-registered emails and
+      // sends no OTP, which would leave the user stuck on the OTP screen.
+      final identities = res.user?.identities;
+      if (identities != null && identities.isEmpty) {
+        return const ServiceErr(
+            'Email ini sudah terdaftar. Silakan langsung masuk.');
+      }
+
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr(mapFriendlyError(e, fallback: 'Pendaftaran gagal. Silakan coba lagi.'));
+      return ServiceErr(mapFriendlyError(e,
+          fallback: 'Pendaftaran gagal. Silakan coba lagi.'));
     }
   }
 
@@ -84,7 +96,8 @@ class SupabaseService {
       );
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr(mapFriendlyError(e, fallback: 'Kode OTP salah atau sudah kedaluwarsa.'));
+      return ServiceErr(mapFriendlyError(e,
+          fallback: 'Kode OTP salah atau sudah kedaluwarsa.'));
     }
   }
 
@@ -96,7 +109,8 @@ class SupabaseService {
       );
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr(mapFriendlyError(e, fallback: 'Gagal mengirim ulang kode OTP.'));
+      return ServiceErr(
+          mapFriendlyError(e, fallback: 'Gagal mengirim ulang kode OTP.'));
     }
   }
 
@@ -114,7 +128,8 @@ class SupabaseService {
           .toList();
       return ServiceOk(list);
     } catch (e) {
-      return ServiceErr(mapFriendlyError(e, fallback: 'Gagal memuat daftar proyek.'));
+      return ServiceErr(
+          mapFriendlyError(e, fallback: 'Gagal memuat daftar proyek.'));
     }
   }
 
@@ -130,7 +145,8 @@ class SupabaseService {
       final user = _client.auth.currentUser;
       if (user == null) return const ServiceErr('Sesi tidak ditemukan');
       if (!AppConstants.isWithinIndonesiaBounds(latitude, longitude)) {
-        return const ServiceErr('Lokasi proyek harus berada di wilayah Indonesia');
+        return const ServiceErr(
+            'Lokasi proyek harus berada di wilayah Indonesia');
       }
 
       // Column-level INSERT matching PLAN.md RLS policy
@@ -146,7 +162,8 @@ class SupabaseService {
 
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr(mapFriendlyError(e, fallback: 'Gagal membuat permintaan survei.'));
+      return ServiceErr(
+          mapFriendlyError(e, fallback: 'Gagal membuat permintaan survei.'));
     }
   }
 
@@ -172,7 +189,8 @@ class SupabaseService {
       });
       return const ServiceOk(null);
     } catch (e) {
-      return ServiceErr(mapFriendlyError(e, fallback: 'Gagal meminta revisi RAB.'));
+      return ServiceErr(
+          mapFriendlyError(e, fallback: 'Gagal meminta revisi RAB.'));
     }
   }
 }

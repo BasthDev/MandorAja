@@ -124,7 +124,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       setState(() => _isLoading = false);
 
       if (res.isErr) {
-        _showError(res.errorOrNull ?? 'Login gagal');
+        final errMsg = res.errorOrNull ?? 'Login gagal';
+        if (errMsg.toLowerCase().contains('belum diverifikasi')) {
+          setState(() {
+            _pendingEmail = email;
+            _isVerifyingOtp = true;
+          });
+          await ref.read(supabaseServiceProvider).resendEmailOtp(email);
+          _startCooldown(60);
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Email belum diverifikasi. Kode OTP baru telah dikirim ke $email.'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        } else {
+          _showError(errMsg);
+        }
       }
     }
   }
@@ -147,6 +164,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     if (res.isErr) {
       _showError(res.errorOrNull ?? 'Kode OTP salah atau kedaluwarsa.');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Verifikasi berhasil! Memuat akun Anda...'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppTheme.darkNavy,
+        ),
+      );
     }
   }
 

@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/animated_project_card.dart';
+import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/fade_slide_in.dart';
+import '../../core/widgets/gradient_header.dart';
 import '../../main.dart';
 import '../../models/project_model.dart';
 
@@ -27,49 +32,88 @@ class _MandorHomeScreenState extends ConsumerState<MandorHomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tugas Lapangan (Mandor)'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(supabaseServiceProvider).signOut(),
+      body: Column(
+        children: [
+          GradientHeader(
+            title: 'Tugas Lapangan',
+            subtitle: 'Daftar survei & proyek berjalan (Mandor)',
+            trailing: IconButton(
+              icon: const Icon(Icons.logout, color: Colors.white),
+              tooltip: 'Keluar',
+              onPressed: () async {
+                final confirmed = await ConfirmDialog.show(
+                  context,
+                  title: 'Keluar dari Akun?',
+                  message: 'Apakah Anda yakin ingin keluar dari MandorAja?',
+                  confirmText: 'Keluar',
+                  isDestructive: true,
+                );
+                if (confirmed) {
+                  await ref.read(supabaseServiceProvider).signOut();
+                }
+              },
+            ),
           ),
-        ],
-      ),
-      body: FutureBuilder<List<ProjectModel>>(
-        future: _projectsFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final projects = snapshot.data ?? [];
-          if (projects.isEmpty) {
-            return const Center(
-              child: Text('Belum ada proyek atau survei yang ditugaskan.'),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async {
-              setState(() => _projectsFuture = _loadProjects());
-            },
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: projects.length,
-              itemBuilder: (context, index) {
-                final project = projects[index];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    title: Text(project.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text('${project.address}\nStatus: ${project.status.value}'),
-                    isThreeLine: true,
-                    trailing: const Icon(Icons.chevron_right),
+          Expanded(
+            child: FutureBuilder<List<ProjectModel>>(
+              future: _projectsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final projects = snapshot.data ?? [];
+                if (projects.isEmpty) {
+                  return Center(
+                    child: FadeSlideIn(
+                      beginOffset: const Offset(0, 16),
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.engineering_outlined,
+                              size: 64,
+                              color: AppTheme.primaryRed.withValues(alpha: 0.5),
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Belum ada tugas lapangan',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.darkNavy,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Proyek survei atau pengerjaan yang ditugaskan Admin akan muncul di sini.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.black54),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    setState(() => _projectsFuture = _loadProjects());
+                  },
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: projects.length,
+                    itemBuilder: (context, index) {
+                      return AnimatedProjectCard(project: projects[index]);
+                    },
                   ),
                 );
               },
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
