@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/animated_press_button.dart';
@@ -24,6 +26,8 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
   double _longitude = 106.8456;
   bool _hasPickedLocation = false;
   bool _isSubmitting = false;
+  final List<XFile> _selectedPhotos = [];
+  final ImagePicker _picker = ImagePicker();
 
   static const _categories = [
     'Renovasi',
@@ -59,6 +63,23 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
     }
   }
 
+  Future<void> _pickPhotos() async {
+    if (_selectedPhotos.length >= 5) {
+      _showSnack('Maksimal 5 foto kondisi awal.');
+      return;
+    }
+    final picked = await _picker.pickMultiImage(
+      imageQuality: 75,
+      maxWidth: 1600,
+    );
+    if (picked.isNotEmpty && mounted) {
+      setState(() {
+        final remaining = 5 - _selectedPhotos.length;
+        _selectedPhotos.addAll(picked.take(remaining));
+      });
+    }
+  }
+
   Future<void> _submit() async {
     if (_isSubmitting) return;
     final title = _titleController.text.trim();
@@ -86,6 +107,7 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
           address: address,
           latitude: _latitude,
           longitude: _longitude,
+          photos: _selectedPhotos,
         );
     if (!mounted) return;
     setState(() => _isSubmitting = false);
@@ -173,6 +195,53 @@ class _CreateProjectSheetState extends ConsumerState<CreateProjectSheet> {
                     : 'Pilih Lokasi di Peta',
               ),
             ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _pickPhotos,
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: Text('Tambah Foto Kondisi (${_selectedPhotos.length}/5)'),
+            ),
+            if (_selectedPhotos.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 76,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _selectedPhotos.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    return Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.file(
+                            File(_selectedPhotos[index].path),
+                            width: 76,
+                            height: 76,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Positioned(
+                          top: 2,
+                          right: 2,
+                          child: GestureDetector(
+                            onTap: () => setState(() => _selectedPhotos.removeAt(index)),
+                            child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: const BoxDecoration(
+                                color: Colors.black54,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.close, size: 14, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             AnimatedPressButton(
               onPressed: _isSubmitting ? null : _submit,

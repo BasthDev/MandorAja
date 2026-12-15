@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/pulsing_logo.dart';
 import 'features/auth/auth_screen.dart';
 import 'features/client/client_home_screen.dart';
 import 'features/mandor/mandor_home_screen.dart';
@@ -81,7 +82,7 @@ class _MandorAjaAppState extends ConsumerState<MandorAjaApp> {
       theme: AppTheme.lightTheme,
       debugShowCheckedModeBanner: false,
       home: _isLoading
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          ? const PulsingLogo(height: 220)
           : switch (_role) {
               UserRole.client => const ClientHomeScreen(),
               UserRole.mandor => const MandorHomeScreen(),

@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_constants.dart';
 import '../core/types/service_result.dart';
@@ -155,6 +157,7 @@ class SupabaseService {
     required String address,
     required double latitude,
     required double longitude,
+    List<XFile> photos = const [],
   }) async {
     try {
       final user = _client.auth.currentUser;
@@ -165,15 +168,37 @@ class SupabaseService {
       }
 
       // Column-level INSERT matching PLAN.md RLS policy
-      await _client.from('projects').insert({
-        'client_id': user.id,
-        'title': title.trim(),
-        'category': category.trim(),
-        'description': description.trim(),
-        'address': address.trim(),
-        'latitude': latitude,
-        'longitude': longitude,
-      });
+      final inserted = await _client
+          .from('projects')
+          .insert({
+            'client_id': user.id,
+            'title': title.trim(),
+            'category': category.trim(),
+            'description': description.trim(),
+            'address': address.trim(),
+            'latitude': latitude,
+            'longitude': longitude,
+          })
+          .select('id')
+          .single();
+
+      final projectId = inserted['id'] as String;
+
+      if (photos.isNotEmpty) {
+        final uploadedPaths = <String>[];
+        for (var i = 0; i < photos.length; i++) {
+          final file = File(photos[i].path);
+          final path =
+              '$projectId/${user.id}/${DateTime.now().millisecondsSinceEpoch}_$i.jpg';
+          await _client.storage
+              .from(AppConstants.bucketProjectPhotos)
+              .upload(path, file);
+          uploadedPaths.add(path);
+        }
+        await _client
+            .from('projects')
+            .update({'photo_paths': uploadedPaths}).eq('id', projectId);
+      }
 
       return const ServiceOk(null);
     } catch (e) {

@@ -24,9 +24,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   bool _isRegister = false;
   bool _isVerifyingOtp = false;
   bool _isLoading = false;
+  bool _entered = false;
   String? _pendingEmail;
   int _resendCooldown = 0;
   Timer? _cooldownTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _entered = true);
+    });
+  }
 
   @override
   void dispose() {
@@ -218,29 +227,53 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FadeSlideIn(
-                beginOffset: const Offset(0, -24),
+              AnimatedSlide(
+                offset: (_entered || MediaQuery.disableAnimationsOf(context))
+                    ? Offset.zero
+                    : const Offset(0, 0.85),
+                duration: const Duration(milliseconds: 550),
+                curve: Curves.easeOutCubic,
                 child: Column(
                   children: [
-                    Image.asset('assets/splash.jpg', height: 220),
+                    Image.asset('assets/logo.jpg', height: 220),
                     const SizedBox(height: 20),
-                    Text(
-                      _isVerifyingOtp
-                          ? 'Verifikasi Email'
-                          : (_isRegister
-                              ? 'Daftar Akun MandorAja'
-                              : 'Masuk ke MandorAja'),
-                      style:
-                          Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.darkNavy,
-                              ),
-                      textAlign: TextAlign.center,
+                    AnimatedOpacity(
+                      opacity: (_entered || MediaQuery.disableAnimationsOf(context))
+                          ? 1.0
+                          : 0.0,
+                      duration: const Duration(milliseconds: 450),
+                      child: Text(
+                        _isVerifyingOtp
+                            ? 'Verifikasi Email'
+                            : (_isRegister
+                                ? 'Daftar Akun MandorAja'
+                                : 'Masuk ke MandorAja'),
+                        style:
+                            Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.darkNavy,
+                                ),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 24),
+              AnimatedSlide(
+                offset: (_entered || MediaQuery.disableAnimationsOf(context))
+                    ? Offset.zero
+                    : const Offset(0, 0.18),
+                duration: const Duration(milliseconds: 550),
+                curve: Curves.easeOutCubic,
+                child: AnimatedOpacity(
+                  opacity: (_entered || MediaQuery.disableAnimationsOf(context))
+                      ? 1.0
+                      : 0.0,
+                  duration: const Duration(milliseconds: 450),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
               if (_isVerifyingOtp) ...[
                 Text(
                   'Masukkan 6 digit kode OTP yang dikirim ke $_pendingEmail',
@@ -349,6 +382,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                 ),
               ],
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),

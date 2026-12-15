@@ -31,6 +31,7 @@ class ProjectModel {
     required this.longitude,
     required this.status,
     required this.createdAt,
+    this.photoPaths = const [],
     this.surveyorId,
     this.mandorId,
     this.warrantyEndDate,
@@ -48,6 +49,7 @@ class ProjectModel {
   final double longitude;
   final ProjectStatus status;
   final DateTime createdAt;
+  final List<String> photoPaths;
   final DateTime? warrantyEndDate;
 
   factory ProjectModel.fromJson(Map<String, dynamic> json) {
@@ -64,6 +66,10 @@ class ProjectModel {
       longitude: (json['longitude'] as num).toDouble(),
       status: ProjectStatus.fromString(json['status'] as String),
       createdAt: DateTime.parse(json['created_at'] as String),
+      photoPaths: (json['photo_paths'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
       warrantyEndDate: json['warranty_end_date'] != null
           ? DateTime.parse(json['warranty_end_date'] as String)
           : null,
