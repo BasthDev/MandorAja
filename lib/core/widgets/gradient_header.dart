@@ -8,12 +8,14 @@ class GradientHeader extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.avatarText,
+    this.leading,
     this.trailing,
   });
 
   final String title;
   final String subtitle;
   final String? avatarText;
+  final Widget? leading;
   final Widget? trailing;
 
   @override
@@ -42,7 +44,10 @@ class GradientHeader extends StatelessWidget {
         duration: const Duration(milliseconds: 300),
         child: Row(
           children: [
-            if (avatarText != null) ...[
+            if (leading != null) ...[
+              leading!,
+              const SizedBox(width: 4),
+            ] else if (avatarText != null) ...[
               CircleAvatar(
                 radius: 22,
                 backgroundColor: Colors.white.withValues(alpha: 0.2),

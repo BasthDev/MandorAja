@@ -40,6 +40,8 @@ jobs:
       - name: Configure iOS Local Network & Bonjour for flutter attach
         run: |
           PLIST="ios/Runner/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'Mandor Aja'" "$PLIST" || \
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Mandor Aja'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'Allow Flutter debug tools to connect to this app over your local network for Hot Reload.'" "$PLIST" || \
           /usr/libexec/PlistBuddy -c "Set :NSLocalNetworkUsageDescription 'Allow Flutter debug tools to connect to this app over your local network for Hot Reload.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSBonjourServices array" "$PLIST" || true

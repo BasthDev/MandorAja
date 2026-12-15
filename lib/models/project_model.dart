@@ -1,15 +1,16 @@
 enum UserRole { client, mandor, admin }
 
 enum ProjectStatus {
-  pendingSurvey('pending_survey'),
-  negotiating('negotiating'),
-  awaitingDp('awaiting_dp'),
-  inProgress('in_progress'),
-  completed('completed'),
-  cancelled('cancelled');
+  pendingSurvey('pending_survey', 'Menunggu Survei'),
+  negotiating('negotiating', 'Negosiasi RAB'),
+  awaitingDp('awaiting_dp', 'Menunggu DP'),
+  inProgress('in_progress', 'Sedang Berjalan'),
+  completed('completed', 'Selesai'),
+  cancelled('cancelled', 'Dibatalkan');
 
-  const ProjectStatus(this.value);
+  const ProjectStatus(this.value, this.label);
   final String value;
+  final String label;
 
   static ProjectStatus fromString(String value) {
     return ProjectStatus.values.firstWhere(

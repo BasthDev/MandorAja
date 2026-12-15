@@ -50,7 +50,11 @@ class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (_) => CreateProjectSheet(
-        onCreated: () => setState(() => _projectsFuture = _loadProjects()),
+        onCreated: () {
+          setState(() {
+            _projectsFuture = _loadProjects();
+          });
+        },
       ),
     );
   }
@@ -139,7 +143,11 @@ class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
 
                 return RefreshIndicator(
                   onRefresh: () async {
-                    setState(() => _projectsFuture = _loadProjects());
+                    final future = _loadProjects();
+                    setState(() {
+                      _projectsFuture = future;
+                    });
+                    await future;
                   },
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),

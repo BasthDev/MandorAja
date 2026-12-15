@@ -41,9 +41,9 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         children: [
           GradientHeader(
             title: p.title,
-            subtitle: '${p.category} • ${p.status.value}',
-            trailing: IconButton(
-              icon: const Icon(Icons.close, color: Colors.white),
+            subtitle: '${p.category} • ${p.status.label}',
+            leading: IconButton(
+              icon: const Icon(Icons.chevron_left, color: Colors.white, size: 28),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ),

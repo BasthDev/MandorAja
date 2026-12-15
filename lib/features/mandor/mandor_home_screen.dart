@@ -110,7 +110,11 @@ class _MandorHomeScreenState extends ConsumerState<MandorHomeScreen> {
 
                 return RefreshIndicator(
                   onRefresh: () async {
-                    setState(() => _projectsFuture = _loadProjects());
+                    final future = _loadProjects();
+                    setState(() {
+                      _projectsFuture = future;
+                    });
+                    await future;
                   },
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),
