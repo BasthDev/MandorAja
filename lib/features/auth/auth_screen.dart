@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/phone_formatter.dart';
 import '../../core/widgets/fade_slide_in.dart';
+import '../../core/widgets/otp_pin_input.dart';
 import '../../main.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
@@ -78,7 +78,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         return;
       }
       if (normalizedPhone == null) {
-        _showError('Masukkan nomor WhatsApp Indonesia yang valid (08xx / 628xx)');
+        _showError(
+            'Masukkan nomor WhatsApp Indonesia yang valid (08xx / 628xx)');
         return;
       }
 
@@ -152,7 +153,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Future<void> _resendOtp() async {
     if (_isLoading || _resendCooldown > 0 || _pendingEmail == null) return;
     setState(() => _isLoading = true);
-    final res = await ref.read(supabaseServiceProvider).resendEmailOtp(_pendingEmail!);
+    final res =
+        await ref.read(supabaseServiceProvider).resendEmailOtp(_pendingEmail!);
     if (!mounted) return;
     setState(() => _isLoading = false);
 
@@ -185,149 +187,144 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     return Scaffold(
       backgroundColor: AppTheme.surfaceWhite,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FadeSlideIn(
-                  beginOffset: const Offset(0, -24),
-                  child: Column(
-                    children: [
-                      Image.asset('assets/splash.jpg', height: 120),
-                      const SizedBox(height: 20),
-                      Text(
-                        _isVerifyingOtp
-                            ? 'Verifikasi Email'
-                            : (_isRegister ? 'Daftar Akun MandorAja' : 'Masuk ke MandorAja'),
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.darkNavy,
-                            ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FadeSlideIn(
+                beginOffset: const Offset(0, -24),
+                child: Column(
+                  children: [
+                    Image.asset('assets/splash.jpg', height: 220),
+                    const SizedBox(height: 20),
+                    Text(
+                      _isVerifyingOtp
+                          ? 'Verifikasi Email'
+                          : (_isRegister
+                              ? 'Daftar Akun MandorAja'
+                              : 'Masuk ke MandorAja'),
+                      style:
+                          Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.darkNavy,
+                              ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              if (_isVerifyingOtp) ...[
+                Text(
+                  'Masukkan 6 digit kode OTP yang dikirim ke $_pendingEmail',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.black54),
+                ),
+                const SizedBox(height: 16),
+                OtpPinInput(
+                  onChanged: (code) => _otpController.text = code,
+                  onCompleted: (code) {
+                    _otpController.text = code;
+                    _verifyOtp();
+                  },
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _isLoading ? null : _verifyOtp,
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Text('Verifikasi'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed:
+                      (_isLoading || _resendCooldown > 0) ? null : _resendOtp,
+                  child: Text(
+                    _resendCooldown > 0
+                        ? 'Kirim ulang kode dalam ${_resendCooldown}s'
+                        : 'Kirim Ulang Kode OTP',
                   ),
                 ),
-                const SizedBox(height: 24),
-                if (_isVerifyingOtp) ...[
-                  Text(
-                    'Masukkan 6 digit kode OTP yang dikirim ke $_pendingEmail',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.black54),
-                  ),
-                  const SizedBox(height: 16),
+                TextButton(
+                  onPressed: _isLoading
+                      ? null
+                      : () => setState(() {
+                            _isVerifyingOtp = false;
+                            _otpController.clear();
+                          }),
+                  child: const Text('Kembali ke Halaman Masuk'),
+                ),
+              ] else ...[
+                if (_isRegister) ...[
                   TextField(
-                    controller: _otpController,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    textAlign: TextAlign.center,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 8,
-                    ),
+                    controller: _nameController,
+                    textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(
-                      labelText: 'Kode OTP (6 Digit)',
-                      counterText: '',
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _isLoading ? null : _verifyOtp,
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Text('Verifikasi'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: (_isLoading || _resendCooldown > 0) ? null : _resendOtp,
-                    child: Text(
-                      _resendCooldown > 0
-                          ? 'Kirim ulang kode dalam ${_resendCooldown}s'
-                          : 'Kirim Ulang Kode OTP',
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: _isLoading
-                        ? null
-                        : () => setState(() {
-                              _isVerifyingOtp = false;
-                              _otpController.clear();
-                            }),
-                    child: const Text('Kembali ke Halaman Masuk'),
-                  ),
-                ] else ...[
-                  if (_isRegister) ...[
-                    TextField(
-                      controller: _nameController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Nama Lengkap',
-                        prefixIcon: Icon(Icons.person_outline),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _phoneController,
-                      keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Nomor WhatsApp / HP',
-                        hintText: '0812xxxxxxxx',
-                        prefixIcon: Icon(Icons.phone_android),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  TextField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: Icon(Icons.email_outlined),
+                      labelText: 'Nama Lengkap',
+                      prefixIcon: Icon(Icons.person_outline),
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
-                    controller: _passwordController,
-                    obscureText: true,
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
                     decoration: const InputDecoration(
-                      labelText: 'Password',
-                      prefixIcon: Icon(Icons.lock_outline),
+                      labelText: 'Nomor WhatsApp / HP',
+                      hintText: '0812xxxxxxxx',
+                      prefixIcon: Icon(Icons.phone_android),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  ElevatedButton(
-                    onPressed: _isLoading ? null : _submit,
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : Text(_isRegister ? 'Daftar' : 'Masuk'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: _isLoading
-                        ? null
-                        : () => setState(() => _isRegister = !_isRegister),
-                    child: Text(
-                      _isRegister
-                          ? 'Sudah punya akun? Masuk'
-                          : 'Belum punya akun? Daftar sekarang',
-                    ),
-                  ),
+                  const SizedBox(height: 12),
                 ],
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _passwordController,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Password',
+                    prefixIcon: Icon(Icons.lock_outline),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: _isLoading ? null : _submit,
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : Text(_isRegister ? 'Daftar' : 'Masuk'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: _isLoading
+                      ? null
+                      : () => setState(() => _isRegister = !_isRegister),
+                  child: Text(
+                    _isRegister
+                        ? 'Sudah punya akun? Masuk'
+                        : 'Belum punya akun? Daftar sekarang',
+                  ),
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ),

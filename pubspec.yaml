@@ -28,6 +28,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/splash.jpg
+    - assets/logo.jpg
 
 flutter_native_splash:
   color: "#FFFFFF"
